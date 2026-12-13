@@ -117,7 +117,7 @@ public final class Gateway {
         double estimate = pricing.estimateUsd(targets.get(0).model(), request);
         if (spent + estimate > team.dailyBudgetUsd()) {
             throw GatewayException.budgetExceeded(String.format(
-                    "daily budget of $%.2f reached for team '%s' (spent $%.4f, this request up to $%.4f)",
+                    "daily budget of $%.4f reached for team '%s' (spent $%.4f, this request up to $%.4f)",
                     team.dailyBudgetUsd(), team.name(), spent, estimate));
         }
 

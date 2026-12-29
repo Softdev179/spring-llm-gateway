@@ -126,6 +126,14 @@ class RenderProfileTest {
     }
 
     @Test
+    void browserCanPollHealth() throws Exception {
+        // Regression: actuator has its own CORS config, separate from WebMvcConfigurer.
+        mvc.perform(get("/actuator/health").header("Origin", "https://ai-portfolio.onrender.com"))
+                .andExpect(status().isOk())
+                .andExpect(header().exists("Access-Control-Allow-Origin"));
+    }
+
+    @Test
     void browserPreflightIsAllowed() throws Exception {
         mvc.perform(options("/v1/chat/completions").header("Origin", UI)
                         .header("Access-Control-Request-Method", "POST")

@@ -22,3 +22,25 @@ jobs:
         with:
           name: surefire-reports
           path: target/surefire-reports
+
+  docker:
+    # Builds the image Render deploys and runs it with the public "render" profile and a
+    # 512 MB memory limit, like Render's free instance. No Groq key here: every route must
+    # still answer, via the mock fallback.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t gateway .
+      - name: Run like Render (512 MB, $PORT, render profile)
+        run: |
+          docker run -d --name app --memory=512m -p 10000:10000 -e PORT=10000 \
+            -e SPRING_PROFILES_ACTIVE=render gateway
+          for i in $(seq 1 60); do curl -sf localhost:10000/actuator/health && break; sleep 2; done
+          curl -sf -D headers.txt localhost:10000/v1/chat/completions \
+            -H 'Authorization: Bearer public-demo-key-0000000001' -H 'Content-Type: application/json' \
+            -d '{"model":"default","messages":[{"role":"user","content":"hello"}]}'
+          cat headers.txt
+          grep -qi 'x-gateway-provider: mock' headers.txt
+          docker stats --no-stream app
+      - if: failure()
+        run: docker logs app

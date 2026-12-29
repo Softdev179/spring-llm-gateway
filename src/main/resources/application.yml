@@ -1,5 +1,5 @@
 server:
-  port: 8080
+  port: ${PORT:8080}                             # hosts like Render inject PORT
 
 spring:
   application:
@@ -59,6 +59,12 @@ gateway:
       requests-per-minute: 20
       daily-budget-usd: 0.50
       allowed-routes: [cheap, demo]
+
+  # Browser origins allowed to call the API (the React demo). Comma-separated; "*" = any.
+  cors-origins: ${CORS_ORIGINS:*}
+  # Which configured providers to build; empty = all. The public deployment sets this to
+  # free providers only, so no request can ever reach a paid API.
+  enabled-providers: ${ENABLED_PROVIDERS:}
 
   breaker:
     failure-threshold: 3

@@ -13,4 +13,7 @@ RUN useradd --system --create-home app
 COPY --from=build /src/target/spring-llm-gateway-*.jar app.jar
 USER app
 EXPOSE 8080
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "app.jar"]
+# Sized for a 512 MB free instance: fixed heap, serial GC (one core, small heap), capped
+# metaspace and thread stacks, so heap + native memory stays well under the container limit.
+ENV JAVA_OPTS="-Xms128m -Xmx256m -XX:MaxMetaspaceSize=128m -Xss512k -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar app.jar"]

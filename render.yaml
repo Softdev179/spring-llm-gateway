@@ -1,0 +1,16 @@
+# Render Blueprint: New > Blueprint > pick this repo. Free plan only, no paid add-ons.
+# The "render" Spring profile builds only free providers (Groq + mock): see application-render.yml.
+services:
+  - type: web
+    name: spring-llm-gateway
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: render
+      - key: GROQ_API_KEY        # your free Groq key (no card on the account = no charges)
+        sync: false
+      - key: CORS_ORIGINS
+        value: "*"

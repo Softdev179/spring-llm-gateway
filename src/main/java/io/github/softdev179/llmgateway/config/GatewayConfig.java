@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.client.RestClient;
@@ -24,12 +25,17 @@ import org.springframework.web.client.RestClient;
 public class GatewayConfig {
 
     @Bean
-    List<Provider> providers(GatewayProperties props, RestClient.Builder builder) {
+    List<Provider> providers(GatewayProperties props, RestClient.Builder builder,
+                             @Value("${gateway.enabled-providers:}") List<String> enabled) {
         List<Provider> out = new ArrayList<>();
         if (props.providers() == null || props.providers().isEmpty()) {
             throw new IllegalStateException("gateway.providers is empty: configure at least one provider");
         }
+        List<String> allow = enabled.stream().map(String::trim).filter(s -> !s.isEmpty()).toList();
         props.providers().forEach((name, p) -> {
+            if (!allow.isEmpty() && !allow.contains(name)) {
+                return; // not built at all, so no route can reach it
+            }
             String type = p.type() == null ? "" : p.type().toLowerCase();
             switch (type) {
                 case "openai" -> out.add(new OpenAiCompatibleProvider(name,

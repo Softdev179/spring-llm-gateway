@@ -1,0 +1,62 @@
+# Public free-tier deployment (SPRING_PROFILES_ACTIVE=render on Render).
+#
+# Guarantees that matter for a public demo with no billing:
+#   * Only two providers are built: Groq (free tier, account without a card) and the local mock.
+#     OpenAI, Anthropic and Ollama from application.yml are never instantiated.
+#   * Every route ends in the mock provider, so when Groq's free quota runs out (HTTP 429) the
+#     gateway falls back instead of failing: the fallback logic is visible in X-Gateway-Attempts.
+#   * The demo teams' keys are public (they ship in the web UI), so they get small
+#     per-minute limits and small notional daily budgets.
+
+gateway:
+  enabled-providers: mock,groq
+
+  providers:
+    groq:
+      type: openai                       # Groq speaks the OpenAI API
+      base-url: ${GROQ_BASE_URL:https://api.groq.com/openai/v1}
+      api-key: ${GROQ_API_KEY:}
+      timeout-seconds: 20
+
+  # Maps merge across profiles, so every alias from application.yml is redefined here to make
+  # sure no route points at a provider that isn't built.
+  routes:
+    default:
+      - groq:openai/gpt-oss-120b
+      - groq:openai/gpt-oss-20b          # Groq's free limits are per model: a second model is a real fallback
+      - mock:echo-1
+    cheap:
+      - groq:openai/gpt-oss-20b
+      - mock:echo-1
+    demo:
+      - mock:echo-1
+
+  # Groq's free tier costs nothing. These are notional per-million-token prices so the cost
+  # tracking and budget features have something to show; no money is ever charged.
+  prices:
+    "[openai/gpt-oss-120b]": { input-per-million: 0.15, output-per-million: 0.60 }
+    "[openai/gpt-oss-20b]": { input-per-million: 0.075, output-per-million: 0.30 }
+    echo-1: { input-per-million: 0.0, output-per-million: 0.0 }
+
+  # Lists replace (not merge) across profiles: these are the only teams in this deployment.
+  teams:
+    - name: public-demo
+      api-key: ${PUBLIC_DEMO_KEY:public-demo-key-0000000001}
+      requests-per-minute: 10
+      daily-budget-usd: 0.05
+    - name: restricted-demo                 # shows allowed-routes: may only call "cheap" and "demo"
+      api-key: ${RESTRICTED_DEMO_KEY:restricted-demo-key-00000002}
+      requests-per-minute: 5
+      daily-budget-usd: 0.0005
+      allowed-routes: [cheap, demo]
+
+server:
+  tomcat:
+    threads:
+      max: 32                              # small instance: 512 MB RAM, 0.1 CPU
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics       # no Prometheus scrape endpoint on the public demo

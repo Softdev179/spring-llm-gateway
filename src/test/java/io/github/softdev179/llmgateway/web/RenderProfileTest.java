@@ -134,6 +134,13 @@ class RenderProfileTest {
     }
 
     @Test
+    void rootDescribesTheServiceInsteadOf404() throws Exception {
+        mvc.perform(get("/")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.service").value("spring-llm-gateway"))
+                .andExpect(jsonPath("$.try_it").exists());
+    }
+
+    @Test
     void browserPreflightIsAllowed() throws Exception {
         mvc.perform(options("/v1/chat/completions").header("Origin", UI)
                         .header("Access-Control-Request-Method", "POST")
